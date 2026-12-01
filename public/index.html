@@ -735,25 +735,56 @@
       align-items: center;
     }
 
-    /* ANIMATE.CSS POLISH & STAGGER HELPERS */
+    /* ANIMATE.CSS FULL POLISH & STAGGER HELPERS */
     .anim-delay-1 { animation-delay: 0.03s; }
     .anim-delay-2 { animation-delay: 0.06s; }
     .anim-delay-3 { animation-delay: 0.09s; }
     .anim-delay-4 { animation-delay: 0.12s; }
     .anim-delay-5 { animation-delay: 0.15s; }
     .anim-flash-row {
-      background-color: rgba(59, 130, 246, 0.14) !important;
-      transition: background-color 0.8s ease;
+      background-color: rgba(59, 130, 246, 0.18) !important;
+      transition: background-color 0.85s ease;
     }
-    .kpi-card, .order-card, .panel, .btn, .tab-btn, .filter-pill, .step-btn {
+    .anim-flash-success {
+      background-color: rgba(74, 222, 128, 0.2) !important;
+      transition: background-color 0.9s ease;
+    }
+    .anim-flash-warn {
+      background-color: rgba(248, 113, 113, 0.22) !important;
+      transition: background-color 0.9s ease;
+    }
+    .kpi-card, .order-card, .client-process-card, .process-item-row, .panel, .btn, .tab-btn, .filter-pill, .step-btn, .logo-plate, .bar {
       transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
     }
     .kpi-card:hover {
-      transform: translateY(-2px);
-      border-color: rgba(96, 165, 250, 0.45);
+      transform: translateY(-3px);
+      border-color: rgba(96, 165, 250, 0.55);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
     }
-    .order-card:hover {
-      border-color: rgba(96, 165, 250, 0.45);
+    .order-card:hover, .client-process-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(96, 165, 250, 0.5);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+    }
+    .process-item-row:hover {
+      border-color: rgba(96, 165, 250, 0.4);
+    }
+    .logo-plate {
+      cursor: pointer;
+    }
+    .logo-plate:hover {
+      transform: scale(1.03);
+      box-shadow: 0 6px 18px rgba(59, 130, 246, 0.35);
+    }
+    .btn:active, .tab-btn:active, .filter-pill:active, .step-btn:active {
+      transform: scale(0.96);
+    }
+    .bar {
+      transform-origin: bottom center;
+    }
+    .bar:hover {
+      transform: scaleY(1.06);
+      filter: brightness(1.15);
     }
 
     .hidden { display: none !important; }
@@ -763,15 +794,15 @@
 
   <!-- PANTALLA DE CLAVE -->
   <div id="loginScreen" class="login-screen">
-    <div class="login-box animate__animated animate__zoomIn animate__faster">
-      <div class="logo-plate animate__animated animate__fadeInDown animate__faster" id="loginLogo">
+    <div class="login-box animate__animated animate__backInDown animate__faster">
+      <div class="logo-plate animate__animated animate__bounceInDown animate__faster" id="loginLogo">
         <img src="img/logo-nea3dprint.jpg" alt="NEA3DPRINT · Ideas que cobran forma" />
       </div>
-      <h2 style="margin-bottom: 6px;">Acceso NEA3DPRINT</h2>
-      <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 20px;">
+      <h2 class="animate__animated animate__fadeInUp animate__faster anim-delay-1" style="margin-bottom: 6px;">Acceso NEA3DPRINT</h2>
+      <p class="animate__animated animate__fadeInUp animate__faster anim-delay-2" style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 20px;">
         Ingresá tu clave para sincronizar tus datos con Cloudflare.
       </p>
-      <form id="loginForm" style="text-align: left;">
+      <form id="loginForm" class="animate__animated animate__fadeInUp animate__faster anim-delay-3" style="text-align: left;">
         <div class="field" style="margin-bottom: 14px;">
           <label for="loginPassword">Contraseña</label>
           <input type="password" id="loginPassword" placeholder="••••••••" required autocomplete="current-password" />
@@ -979,79 +1010,100 @@
       }, { once: true });
     }
 
+    function animateStagger(nodeList, animationName, stepMs = 30, maxDelayMs = 240, maxCount = 24) {
+      let i = 0;
+      nodeList.forEach(el => {
+        if (i >= maxCount) return;
+        if (el.style && el.style.display === "none") return;
+        const delay = Math.min(i * stepMs, maxDelayMs);
+        el.style.animationDelay = `${delay}ms`;
+        animateEl(el, animationName, "animate__faster");
+        el.addEventListener("animationend", () => { el.style.animationDelay = ""; }, { once: true });
+        i++;
+      });
+    }
+
     function applyPostRenderAnimations(container) {
       if (!container) return;
       const { reason, targetId, targetType } = uiAnim;
 
       if (reason === "tab-change" || reason === "app-enter") {
+        animateEl(document.getElementById("periodCaption"), "fadeInLeft", "animate__faster");
+
         container.querySelectorAll(".kpi-card").forEach((card, idx) => {
-          const anim = card.classList.contains("highlight") ? "zoomIn" : "fadeInUp";
+          const anim = card.classList.contains("highlight") ? "zoomIn" : "bounceInUp";
           card.style.animationDelay = `${Math.min(idx * 35, 240)}ms`;
           animateEl(card, anim, "animate__faster");
           card.addEventListener("animationend", () => { card.style.animationDelay = ""; }, { once: true });
         });
-        container.querySelectorAll("section.panel").forEach((panel, idx) => {
-          panel.style.animationDelay = `${Math.min(idx * 55, 220)}ms`;
-          animateEl(panel, "fadeInUp", "animate__faster");
-          panel.addEventListener("animationend", () => { panel.style.animationDelay = ""; }, { once: true });
-        });
-        container.querySelectorAll(".order-card, .client-process-card").forEach((card, idx) => {
-          card.style.animationDelay = `${Math.min(idx * 45, 220)}ms`;
-          animateEl(card, "fadeInUp", "animate__faster");
-          card.addEventListener("animationend", () => { card.style.animationDelay = ""; }, { once: true });
-        });
-        container.querySelectorAll(".month-bar-col").forEach((col, idx) => {
-          col.style.animationDelay = `${Math.min(idx * 35, 240)}ms`;
-          animateEl(col, "fadeInUp", "animate__faster");
-          col.addEventListener("animationend", () => { col.style.animationDelay = ""; }, { once: true });
+
+        animateStagger(container.querySelectorAll("section.panel"), "fadeInUp", 55, 220, 12);
+        animateStagger(container.querySelectorAll(".order-card, .client-process-card"), "fadeInUp", 45, 240, 18);
+        animateStagger(container.querySelectorAll(".process-item-row"), "fadeInRight", 30, 220, 20);
+        animateStagger(container.querySelectorAll("tbody tr"), "fadeInLeft", 20, 240, 20);
+        animateStagger(container.querySelectorAll(".month-bar-col"), "fadeInUp", 35, 260, 14);
+        animateStagger(container.querySelectorAll(".month-bar-col .bar"), "zoomInUp", 15, 280, 48);
+
+        container.querySelectorAll("section.panel.danger-border .panel-title, .is-overdue .badge-red").forEach(el => {
+          animateEl(el, "pulse", "animate__faster");
         });
       } else if (reason === "period-change") {
         animateEl(document.getElementById("periodCaption"), "fadeInLeft", "animate__faster");
         animateEl(container, "fadeIn", "animate__faster");
-        container.querySelectorAll(".kpi-value").forEach((val, idx) => {
-          val.style.animationDelay = `${Math.min(idx * 25, 160)}ms`;
-          animateEl(val, "pulse", "animate__faster");
-          val.addEventListener("animationend", () => { val.style.animationDelay = ""; }, { once: true });
-        });
+        animateStagger(container.querySelectorAll(".kpi-value"), "flipInX", 30, 200, 12);
+        animateStagger(container.querySelectorAll(".month-bar-col .bar"), "zoomInUp", 15, 240, 48);
+        animateStagger(container.querySelectorAll("tbody tr"), "fadeIn", 18, 200, 20);
       } else if (reason === "filter-change") {
-        container.querySelectorAll(".order-card, .client-process-card").forEach((card, idx) => {
-          card.style.animationDelay = `${Math.min(idx * 35, 180)}ms`;
-          animateEl(card, "fadeInUp", "animate__faster");
-          card.addEventListener("animationend", () => { card.style.animationDelay = ""; }, { once: true });
-        });
+        const activePill = container.querySelector(".filter-pill.active");
+        if (activePill) animateEl(activePill, "rubberBand", "animate__faster");
+        animateStagger(container.querySelectorAll(".order-card, .client-process-card"), "zoomIn", 35, 200, 18);
+        animateStagger(container.querySelectorAll(".process-item-row"), "fadeInRight", 25, 180, 20);
       } else if (reason === "item-added" && targetId) {
         const safeId = (window.CSS && CSS.escape) ? CSS.escape(targetId) : targetId;
         const el = container.querySelector(`[data-item-id="${safeId}"]`);
         if (el) {
           el.classList.add("anim-flash-row");
-          animateEl(el, el.classList.contains("order-card") ? "bounceIn" : "fadeInDown", "animate__faster");
-          setTimeout(() => el.classList.remove("anim-flash-row"), 900);
+          const anim = (el.classList.contains("order-card") || el.classList.contains("process-item-row"))
+            ? "bounceIn"
+            : "backInLeft";
+          animateEl(el, anim, "animate__faster");
+          setTimeout(() => el.classList.remove("anim-flash-row"), 950);
         }
       } else if (reason === "item-updated" && targetId) {
         const safeId = (window.CSS && CSS.escape) ? CSS.escape(targetId) : targetId;
         const el = container.querySelector(`[data-item-id="${safeId}"]`);
         if (el) {
-          el.classList.add("anim-flash-row");
+          const flashClass = targetType === "celebrate"
+            ? "anim-flash-success"
+            : (targetType === "warn" ? "anim-flash-warn" : "anim-flash-row");
           const anim = targetType === "celebrate"
             ? "tada"
-            : (targetType === "warn" ? "headShake" : "pulse");
+            : (targetType === "warn" ? "wobble" : "pulse");
+          el.classList.add(flashClass);
           animateEl(el, anim, "animate__faster");
-          setTimeout(() => el.classList.remove("anim-flash-row"), 850);
+          setTimeout(() => el.classList.remove(flashClass), 950);
         }
       } else if (reason === "edit-start") {
         const formPanel = container.querySelector("section.panel");
         if (formPanel) {
           animateEl(formPanel, "pulse", "animate__faster");
           formPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          const firstInput = formPanel.querySelector("input:not([type='hidden'])");
+          if (firstInput) {
+            firstInput.focus();
+            animateEl(firstInput, "flash", "animate__faster");
+          }
         }
       } else if (reason === "confirm-delete") {
         const btn = container.querySelector("button.confirming");
-        if (btn) animateEl(btn, "headShake", "animate__faster");
+        if (btn) animateEl(btn, "wobble", "animate__faster");
       } else if (reason === "item-deleted") {
         const listPanel = container.querySelectorAll("section.panel")[1] || container;
         animateEl(listPanel, "fadeIn", "animate__faster");
       } else if (reason === "data-sync") {
         animateEl(container, "fadeIn", "animate__faster");
+        animateStagger(container.querySelectorAll(".kpi-value"), "flipInX", 25, 180, 12);
+        animateStagger(container.querySelectorAll("section.panel"), "fadeInUp", 45, 200, 10);
       }
 
       // Reset para que renders silenciosos posteriores no repitan animaciones de entrada completas
@@ -1059,6 +1111,24 @@
       uiAnim.targetId = null;
       uiAnim.targetType = null;
     }
+
+    // Micro-animaciones globales no invasivas en clics (logo, WhatsApp, botones)
+    document.addEventListener("click", (e) => {
+      const logo = e.target.closest(".logo-plate");
+      if (logo) {
+        animateEl(logo, "rubberBand", "animate__faster");
+        return;
+      }
+      const waBtn = e.target.closest(".btn-wa");
+      if (waBtn) {
+        animateEl(waBtn, "tada", "animate__faster");
+        return;
+      }
+      const btn = e.target.closest("button.btn:not(.confirming)");
+      if (btn && !btn.closest("#tabsNav")) {
+        animateEl(btn, "pulse", "animate__faster");
+      }
+    });
 
     function showToast(msg) {
       const el = document.getElementById("toast");
@@ -1239,8 +1309,11 @@
       document.getElementById("loginScreen").classList.add("hidden");
       const root = document.getElementById("appRoot");
       root.classList.remove("hidden");
-      animateEl(document.querySelector(".top-header"), "fadeInDown", "animate__faster");
-      animateEl(document.getElementById("tabsNav"), "fadeIn", "animate__faster");
+      animateEl(document.getElementById("headerLogo"), "bounceInLeft", "animate__faster");
+      animateEl(document.querySelector(".header-subtitle"), "fadeInDown", "animate__faster");
+      animateEl(document.querySelector(".header-controls"), "fadeInRight", "animate__faster");
+      animateEl(document.querySelector(".filament-track"), "fadeIn", "animate__faster");
+      animateStagger(document.querySelectorAll("#tabsNav .tab-btn"), "fadeInUp", 30, 240, 12);
       queueAnim("app-enter");
       if (cloud) {
         loadFromCloud();
@@ -1256,7 +1329,8 @@
       sessionStorage.removeItem("nea3d_token");
       document.getElementById("appRoot").classList.add("hidden");
       document.getElementById("loginScreen").classList.remove("hidden");
-      animateEl(document.querySelector(".login-box"), "zoomIn", "animate__faster");
+      animateEl(document.querySelector(".login-box"), "backInDown", "animate__faster");
+      animateEl(document.getElementById("loginLogo"), "bounceInDown", "animate__faster");
       document.getElementById("loginPassword").value = "";
     }
 
@@ -1504,7 +1578,7 @@
       activeTab = btn.dataset.tab;
       confirmDeleteId = null;
       document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b === btn));
-      animateEl(btn, "pulse", "animate__faster");
+      animateEl(btn, "rubberBand", "animate__faster");
       queueAnim("tab-change");
       refreshAll();
     });
@@ -2759,7 +2833,10 @@
         searchInput.addEventListener("input", (e) => {
           const q = e.target.value.trim().toLowerCase();
           document.querySelectorAll("#clientsTable tbody tr").forEach(tr => {
-            tr.style.display = tr.dataset.search.includes(q) ? "" : "none";
+            const match = tr.dataset.search.includes(q);
+            const wasHidden = tr.style.display === "none";
+            tr.style.display = match ? "" : "none";
+            if (match && wasHidden) animateEl(tr, "fadeIn", "animate__faster");
           });
         });
       }
@@ -3291,7 +3368,10 @@
           trackingSearch = e.target.value;
           const q = trackingSearch.trim().toLowerCase();
           container.querySelectorAll(".client-process-card").forEach(card => {
-            card.style.display = card.dataset.search.includes(q) ? "" : "none";
+            const match = card.dataset.search.includes(q);
+            const wasHidden = card.style.display === "none";
+            card.style.display = match ? "" : "none";
+            if (match && wasHidden) animateEl(card, "fadeIn", "animate__faster");
           });
         });
       }
