@@ -8,8 +8,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" />
   <style>
     :root {
+      --animate-duration: 0.42s;
+      --animate-delay: 0.05s;
       --bg-base: #090f1c;
       --bg-card: #121c2e;
       --bg-card-alt: #162238;
@@ -50,6 +53,7 @@
       color: var(--text-main);
       min-height: 100vh;
       line-height: 1.45;
+      overflow-x: hidden;
     }
 
     h1, h2, h3, .tech-font {
@@ -671,6 +675,27 @@
       display: none;
     }
 
+    /* ANIMATE.CSS POLISH & STAGGER HELPERS */
+    .anim-delay-1 { animation-delay: 0.03s; }
+    .anim-delay-2 { animation-delay: 0.06s; }
+    .anim-delay-3 { animation-delay: 0.09s; }
+    .anim-delay-4 { animation-delay: 0.12s; }
+    .anim-delay-5 { animation-delay: 0.15s; }
+    .anim-flash-row {
+      background-color: rgba(59, 130, 246, 0.14) !important;
+      transition: background-color 0.8s ease;
+    }
+    .kpi-card, .order-card, .panel, .btn, .tab-btn, .filter-pill, .step-btn {
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+    }
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(96, 165, 250, 0.45);
+    }
+    .order-card:hover {
+      border-color: rgba(96, 165, 250, 0.45);
+    }
+
     .hidden { display: none !important; }
   </style>
 </head>
@@ -678,8 +703,8 @@
 
   <!-- PANTALLA DE CLAVE -->
   <div id="loginScreen" class="login-screen">
-    <div class="login-box">
-      <div class="logo-plate" id="loginLogo">
+    <div class="login-box animate__animated animate__zoomIn animate__faster">
+      <div class="logo-plate animate__animated animate__fadeInDown animate__faster" id="loginLogo">
         <img src="img/logo-nea3dprint.jpg" alt="NEA3DPRINT · Ideas que cobran forma" />
       </div>
       <h2 style="margin-bottom: 6px;">Acceso NEA3DPRINT</h2>
@@ -860,12 +885,131 @@
       return `https://wa.me/${clean}?text=${encodeURIComponent(message)}`;
     }
 
+    // =========================================================================
+    // MOTOR DE ANIMACIONES (ANIMATE.CSS — SIN AFECTAR LA LÓGICA)
+    // =========================================================================
+    const uiAnim = {
+      reason: "app-enter",
+      targetId: null,
+      targetType: null,
+      lastSyncStatus: null,
+      lastPedidosCount: null,
+      lastStockLowCount: null
+    };
+
+    function queueAnim(reason, targetId = null, targetType = null) {
+      uiAnim.reason = reason;
+      uiAnim.targetId = targetId;
+      uiAnim.targetType = targetType;
+    }
+
+    function animateEl(el, animationName, speedClass = "animate__faster") {
+      if (!el || !animationName) return;
+      const toRemove = Array.from(el.classList).filter(c => c.startsWith("animate__"));
+      if (toRemove.length) el.classList.remove(...toRemove);
+      void el.offsetWidth;
+      const classes = ["animate__animated", `animate__${animationName}`];
+      if (speedClass) classes.push(speedClass);
+      el.classList.add(...classes);
+      el.addEventListener("animationend", () => {
+        el.classList.remove(...classes);
+      }, { once: true });
+    }
+
+    function applyPostRenderAnimations(container) {
+      if (!container) return;
+      const { reason, targetId, targetType } = uiAnim;
+
+      if (reason === "tab-change" || reason === "app-enter") {
+        container.querySelectorAll(".kpi-card").forEach((card, idx) => {
+          const anim = card.classList.contains("highlight") ? "zoomIn" : "fadeInUp";
+          card.style.animationDelay = `${Math.min(idx * 35, 240)}ms`;
+          animateEl(card, anim, "animate__faster");
+          card.addEventListener("animationend", () => { card.style.animationDelay = ""; }, { once: true });
+        });
+        container.querySelectorAll("section.panel").forEach((panel, idx) => {
+          panel.style.animationDelay = `${Math.min(idx * 55, 220)}ms`;
+          animateEl(panel, "fadeInUp", "animate__faster");
+          panel.addEventListener("animationend", () => { panel.style.animationDelay = ""; }, { once: true });
+        });
+        container.querySelectorAll(".order-card").forEach((card, idx) => {
+          card.style.animationDelay = `${Math.min(idx * 45, 220)}ms`;
+          animateEl(card, "fadeInUp", "animate__faster");
+          card.addEventListener("animationend", () => { card.style.animationDelay = ""; }, { once: true });
+        });
+        container.querySelectorAll(".month-bar-col").forEach((col, idx) => {
+          col.style.animationDelay = `${Math.min(idx * 35, 240)}ms`;
+          animateEl(col, "fadeInUp", "animate__faster");
+          col.addEventListener("animationend", () => { col.style.animationDelay = ""; }, { once: true });
+        });
+      } else if (reason === "period-change") {
+        animateEl(document.getElementById("periodCaption"), "fadeInLeft", "animate__faster");
+        animateEl(container, "fadeIn", "animate__faster");
+        container.querySelectorAll(".kpi-value").forEach((val, idx) => {
+          val.style.animationDelay = `${Math.min(idx * 25, 160)}ms`;
+          animateEl(val, "pulse", "animate__faster");
+          val.addEventListener("animationend", () => { val.style.animationDelay = ""; }, { once: true });
+        });
+      } else if (reason === "filter-change") {
+        container.querySelectorAll(".order-card").forEach((card, idx) => {
+          card.style.animationDelay = `${Math.min(idx * 35, 180)}ms`;
+          animateEl(card, "fadeInUp", "animate__faster");
+          card.addEventListener("animationend", () => { card.style.animationDelay = ""; }, { once: true });
+        });
+      } else if (reason === "item-added" && targetId) {
+        const safeId = (window.CSS && CSS.escape) ? CSS.escape(targetId) : targetId;
+        const el = container.querySelector(`[data-item-id="${safeId}"]`);
+        if (el) {
+          el.classList.add("anim-flash-row");
+          animateEl(el, el.classList.contains("order-card") ? "bounceIn" : "fadeInDown", "animate__faster");
+          setTimeout(() => el.classList.remove("anim-flash-row"), 900);
+        }
+      } else if (reason === "item-updated" && targetId) {
+        const safeId = (window.CSS && CSS.escape) ? CSS.escape(targetId) : targetId;
+        const el = container.querySelector(`[data-item-id="${safeId}"]`);
+        if (el) {
+          el.classList.add("anim-flash-row");
+          const anim = targetType === "celebrate"
+            ? "tada"
+            : (targetType === "warn" ? "headShake" : "pulse");
+          animateEl(el, anim, "animate__faster");
+          setTimeout(() => el.classList.remove("anim-flash-row"), 850);
+        }
+      } else if (reason === "edit-start") {
+        const formPanel = container.querySelector("section.panel");
+        if (formPanel) {
+          animateEl(formPanel, "pulse", "animate__faster");
+          formPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+      } else if (reason === "confirm-delete") {
+        const btn = container.querySelector("button.confirming");
+        if (btn) animateEl(btn, "headShake", "animate__faster");
+      } else if (reason === "item-deleted") {
+        const listPanel = container.querySelectorAll("section.panel")[1] || container;
+        animateEl(listPanel, "fadeIn", "animate__faster");
+      } else if (reason === "data-sync") {
+        animateEl(container, "fadeIn", "animate__faster");
+      }
+
+      // Reset para que renders silenciosos posteriores no repitan animaciones de entrada completas
+      uiAnim.reason = "none";
+      uiAnim.targetId = null;
+      uiAnim.targetType = null;
+    }
+
     function showToast(msg) {
       const el = document.getElementById("toast");
+      clearTimeout(window._toastTimer);
+      clearTimeout(window._toastHideTimer);
       el.textContent = msg;
       el.style.display = "block";
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 2800);
+      animateEl(el, "fadeInUp", "animate__faster");
+      window._toastTimer = setTimeout(() => {
+        animateEl(el, "fadeOutDown", "animate__faster");
+        window._toastHideTimer = setTimeout(() => {
+          el.style.display = "none";
+        }, 320);
+      }, 2600);
     }
 
     // =========================================================================
@@ -874,8 +1018,14 @@
     function updateSyncUI(status, text) {
       const dot = document.getElementById("syncDot");
       const label = document.getElementById("syncText");
+      const pill = document.getElementById("syncStatusPill");
       dot.className = "sync-dot " + status;
       label.textContent = text;
+      if (uiAnim.lastSyncStatus !== status) {
+        uiAnim.lastSyncStatus = status;
+        if (status === "online") animateEl(pill, "pulse", "animate__faster");
+        else if (status === "error") animateEl(pill, "headShake", "animate__faster");
+      }
     }
 
     async function loadFromCloud() {
@@ -898,6 +1048,7 @@
             await saveState(true);
           }
           updateSyncUI("online", `Nube (${json.storage})`);
+          if (uiAnim.reason === "none") queueAnim("data-sync");
           refreshAll();
         } else {
           updateSyncUI("error", "Sin KV/D1");
@@ -907,6 +1058,7 @@
         updateSyncUI("error", "Offline (copia local)");
         const cached = localStorage.getItem(STORAGE_KEY_LOCAL);
         if (cached) state = normalizeImportedState(JSON.parse(cached));
+        if (uiAnim.reason === "none") queueAnim("data-sync");
         refreshAll();
       }
     }
@@ -956,7 +1108,9 @@
         if (json.configured === false) {
           document.getElementById("loginError").textContent =
             "Falta configurar la variable APP_PASSWORD en Cloudflare Pages -> Settings -> Variables.";
-          document.getElementById("localFallbackWrap").classList.remove("hidden");
+          const fb = document.getElementById("localFallbackWrap");
+          fb.classList.remove("hidden");
+          animateEl(fb, "fadeInUp", "animate__faster");
           return;
         }
         if (json.ok && authToken) {
@@ -964,7 +1118,9 @@
         }
       } catch {
         // Abierto como archivo local o preview estático sin backend /api/auth
-        document.getElementById("localFallbackWrap").classList.remove("hidden");
+        const fb = document.getElementById("localFallbackWrap");
+        fb.classList.remove("hidden");
+        animateEl(fb, "fadeInUp", "animate__faster");
       }
     }
 
@@ -973,6 +1129,7 @@
       const pwd = document.getElementById("loginPassword").value;
       const remember = document.getElementById("rememberSession").checked;
       const errEl = document.getElementById("loginError");
+      const loginBox = document.querySelector(".login-box");
       errEl.textContent = "Verificando...";
 
       try {
@@ -993,10 +1150,15 @@
           enterApp(true);
         } else {
           errEl.textContent = json.error || "Contraseña incorrecta";
+          animateEl(loginBox, "shakeX", "animate__faster");
+          animateEl(errEl, "fadeIn", "animate__faster");
         }
       } catch {
         errEl.textContent = "Servidor Cloudflare no detectado. Usá el botón de Modo Local abajo.";
-        document.getElementById("localFallbackWrap").classList.remove("hidden");
+        animateEl(loginBox, "shakeX", "animate__faster");
+        const fb = document.getElementById("localFallbackWrap");
+        fb.classList.remove("hidden");
+        animateEl(fb, "fadeInUp", "animate__faster");
       }
     });
 
@@ -1012,7 +1174,11 @@
     function enterApp(cloud) {
       isCloudMode = cloud;
       document.getElementById("loginScreen").classList.add("hidden");
-      document.getElementById("appRoot").classList.remove("hidden");
+      const root = document.getElementById("appRoot");
+      root.classList.remove("hidden");
+      animateEl(document.querySelector(".top-header"), "fadeInDown", "animate__faster");
+      animateEl(document.getElementById("tabsNav"), "fadeIn", "animate__faster");
+      queueAnim("app-enter");
       if (cloud) {
         loadFromCloud();
       } else {
@@ -1027,13 +1193,19 @@
       sessionStorage.removeItem("nea3d_token");
       document.getElementById("appRoot").classList.add("hidden");
       document.getElementById("loginScreen").classList.remove("hidden");
+      animateEl(document.querySelector(".login-box"), "zoomIn", "animate__faster");
       document.getElementById("loginPassword").value = "";
     }
 
     document.getElementById("btnLogout").addEventListener("click", logout);
-    document.getElementById("btnForceSync").addEventListener("click", () => {
-      if (isCloudMode) loadFromCloud();
-      else showToast("Estás en Modo Local");
+    document.getElementById("btnForceSync").addEventListener("click", (e) => {
+      animateEl(e.currentTarget, "rotateIn", "animate__faster");
+      if (isCloudMode) {
+        queueAnim("data-sync");
+        loadFromCloud();
+      } else {
+        showToast("Estás en Modo Local");
+      }
     });
 
     // =========================================================================
@@ -1259,6 +1431,7 @@
     document.getElementById("periodSelect").addEventListener("change", (e) => {
       selectedPeriod = e.target.value;
       confirmDeleteId = null;
+      queueAnim("period-change");
       refreshAll();
     });
 
@@ -1268,6 +1441,8 @@
       activeTab = btn.dataset.tab;
       confirmDeleteId = null;
       document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b === btn));
+      animateEl(btn, "pulse", "animate__faster");
+      queueAnim("tab-change");
       refreshAll();
     });
 
@@ -1283,20 +1458,26 @@
       const activeOrders = state.orders.filter(o => o.status !== "entregado").length;
       const bPed = document.getElementById("badgePedidos");
       if (activeOrders > 0) {
+        const changed = uiAnim.lastPedidosCount !== null && uiAnim.lastPedidosCount !== activeOrders;
         bPed.textContent = activeOrders;
         bPed.classList.remove("hidden");
+        if (changed) animateEl(bPed, "bounceIn", "animate__faster");
       } else {
         bPed.classList.add("hidden");
       }
+      uiAnim.lastPedidosCount = activeOrders;
 
       const lowStockCount = state.stock.filter(s => Number(s.qty) <= Number(s.min)).length;
       const bStk = document.getElementById("badgeStock");
       if (lowStockCount > 0) {
+        const changed = uiAnim.lastStockLowCount !== null && uiAnim.lastStockLowCount !== lowStockCount;
         bStk.textContent = lowStockCount;
         bStk.classList.remove("hidden");
+        if (changed) animateEl(bStk, "heartBeat", "animate__faster");
       } else {
         bStk.classList.add("hidden");
       }
+      uiAnim.lastStockLowCount = lowStockCount;
     }
 
     function refreshAll() {
@@ -1313,6 +1494,8 @@
       else if (activeTab === "clientes") renderClientes(container);
       else if (activeTab === "productos") renderProductos(container);
       else if (activeTab === "stock") renderStock(container);
+
+      applyPostRenderAnimations(container);
     }
 
     // =========================================================================
@@ -1563,8 +1746,19 @@
 
       document.getElementById("inputReservePct").addEventListener("change", (e) => {
         state.settings.reservePct = Math.max(0, Math.min(100, Number(e.target.value) || 0));
+        queueAnim("period-change");
         saveState();
       });
+
+      const backupDetails = container.querySelector("details");
+      if (backupDetails) {
+        backupDetails.addEventListener("toggle", () => {
+          if (backupDetails.open) {
+            const inner = backupDetails.querySelector("div");
+            if (inner) animateEl(inner, "fadeIn", "animate__faster");
+          }
+        });
+      }
     }
 
     // =========================================================================
@@ -1658,22 +1852,34 @@
       document.getElementById("saleProduct").addEventListener("input", (e) => {
         const prd = state.products.find(p => p.name.toLowerCase() === e.target.value.trim().toLowerCase());
         if (prd) {
-          document.getElementById("salePrice").value = prd.price;
-          document.getElementById("saleCost").value = prd.cost;
-          document.getElementById("saleStockId").value = prd.stockId || "";
-          document.getElementById("saleStockMult").value = prd.stockPerUnit || 1;
+          const pEl = document.getElementById("salePrice");
+          const cEl = document.getElementById("saleCost");
+          const sEl = document.getElementById("saleStockId");
+          const mEl = document.getElementById("saleStockMult");
+          pEl.value = prd.price;
+          cEl.value = prd.cost;
+          sEl.value = prd.stockId || "";
+          mEl.value = prd.stockPerUnit || 1;
+          [pEl, cEl, sEl, mEl].forEach(el => animateEl(el, "pulse", "animate__faster"));
         }
       });
 
       // Autocompletar cliente -> teléfono
       document.getElementById("saleClient").addEventListener("input", (e) => {
         const phone = findClientPhone(e.target.value);
-        if (phone) document.getElementById("salePhone").value = phone;
+        if (phone) {
+          const phEl = document.getElementById("salePhone");
+          phEl.value = phone;
+          animateEl(phEl, "pulse", "animate__faster");
+        }
       });
 
       // Mostrar campo efectivo cuando elige Mixto
       document.getElementById("salePayment").addEventListener("change", (e) => {
-        document.getElementById("wrapCashPart").classList.toggle("hidden", e.target.value !== "mixto");
+        const wrap = document.getElementById("wrapCashPart");
+        const isMixto = e.target.value === "mixto";
+        wrap.classList.toggle("hidden", !isMixto);
+        if (isMixto) animateEl(wrap, "fadeInDown", "animate__faster");
       });
 
       document.getElementById("formSale").addEventListener("submit", (e) => {
@@ -1708,6 +1914,7 @@
         }
 
         state.sales.push(newSale);
+        queueAnim("item-added", newSale.id);
         saveState();
       });
     }
@@ -1766,7 +1973,7 @@
                   }
 
                   return groupHeader + `
-                    <tr class="${s.paymentMethod === 'pendiente' ? 'row-pending' : ''}">
+                    <tr data-item-id="${s.id}" class="${s.paymentMethod === 'pendiente' ? 'row-pending' : ''}">
                       <td>
                         <button type="button" class="btn btn-danger ${isConfirming ? 'confirming' : ''}" onclick="handleDeleteSale('${s.id}')">
                           ${isConfirming ? "Confirmar" : "Borrar"}
@@ -1801,12 +2008,15 @@
         s.paymentMethod = method;
       }
       s.depositPaid = 0;
+      if (activeTab === "resumen") queueAnim("period-change");
+      else queueAnim("item-updated", saleId, "celebrate");
       saveState();
     };
 
     window.handleDeleteSale = function(saleId) {
       if (confirmDeleteId !== saleId) {
         confirmDeleteId = saleId;
+        queueAnim("confirm-delete");
         refreshAll();
         return;
       }
@@ -1824,6 +2034,7 @@
         state.sales.splice(idx, 1);
       }
       confirmDeleteId = null;
+      queueAnim("item-deleted");
       saveState();
     };
 
@@ -1930,16 +2141,24 @@
       document.getElementById("ordProduct").addEventListener("input", (e) => {
         const prd = state.products.find(p => p.name.toLowerCase() === e.target.value.trim().toLowerCase());
         if (prd) {
-          document.getElementById("ordPrice").value = prd.price;
-          document.getElementById("ordCost").value = prd.cost;
-          document.getElementById("ordStockId").value = prd.stockId || "";
+          const pEl = document.getElementById("ordPrice");
+          const cEl = document.getElementById("ordCost");
+          const sEl = document.getElementById("ordStockId");
+          pEl.value = prd.price;
+          cEl.value = prd.cost;
+          sEl.value = prd.stockId || "";
           document.getElementById("ordProduct").dataset.mult = prd.stockPerUnit || 1;
+          [pEl, cEl, sEl].forEach(el => animateEl(el, "pulse", "animate__faster"));
         }
       });
 
       document.getElementById("ordClient").addEventListener("input", (e) => {
         const phone = findClientPhone(e.target.value);
-        if (phone) document.getElementById("ordPhone").value = phone;
+        if (phone) {
+          const phEl = document.getElementById("ordPhone");
+          phEl.value = phone;
+          animateEl(phEl, "pulse", "animate__faster");
+        }
       });
 
       document.getElementById("formOrder").addEventListener("submit", (e) => {
@@ -1950,9 +2169,10 @@
 
         const prodName = document.getElementById("ordProduct").value.trim();
         const matchedPrd = state.products.find(p => p.name.toLowerCase() === prodName.toLowerCase());
+        const newOrderId = uid("ped");
 
         state.orders.push({
-          id: uid("ped"),
+          id: newOrderId,
           createdAt: todayISO(),
           clientName,
           clientPhone,
@@ -1969,6 +2189,7 @@
           status: "pendiente",
           generatedSaleId: null
         });
+        queueAnim("item-added", newOrderId);
         saveState();
       });
     }
@@ -1991,7 +2212,7 @@
       const isConfirming = confirmDeleteId === o.id;
 
       return `
-        <div class="order-card">
+        <div class="order-card" data-item-id="${o.id}">
           <div class="order-header">
             <div>
               <div style="font-size: 1rem; font-weight: 700;">
@@ -2048,6 +2269,7 @@
 
     window.setOrderFilter = function(f) {
       orderFilter = f;
+      queueAnim("filter-change");
       refreshAll();
     };
 
@@ -2075,6 +2297,7 @@
         o.generatedSaleId = null;
       }
 
+      queueAnim("item-updated", orderId, newStatus === "entregado" ? "celebrate" : "update");
       saveState();
     };
 
@@ -2119,17 +2342,22 @@
 
       state.sales.push(sale);
       o.generatedSaleId = sale.id;
-      if (!skipSave) saveState();
+      if (!skipSave) {
+        queueAnim("item-updated", orderId, "celebrate");
+        saveState();
+      }
     };
 
     window.deleteOrder = function(orderId) {
       if (confirmDeleteId !== orderId) {
         confirmDeleteId = orderId;
+        queueAnim("confirm-delete");
         refreshAll();
         return;
       }
       state.orders = state.orders.filter(o => o.id !== orderId);
       confirmDeleteId = null;
+      queueAnim("item-deleted");
       saveState();
     };
 
@@ -2225,7 +2453,7 @@
                         const isPersonal = g.category === "Retiro personal";
                         const isConfirming = confirmDeleteId === g.id;
                         return groupHeader + `
-                        <tr>
+                        <tr data-item-id="${g.id}">
                           <td>
                             <button class="btn btn-danger ${isConfirming ? 'confirming' : ''}" onclick="deleteExpense('${g.id}')">
                               ${isConfirming ? "Confirmar" : "Borrar"}
@@ -2254,7 +2482,10 @@
       `;
 
       document.getElementById("expStockId").addEventListener("change", (e) => {
-        document.getElementById("wrapExpStockQty").classList.toggle("hidden", !e.target.value);
+        const wrap = document.getElementById("wrapExpStockQty");
+        const hasStock = Boolean(e.target.value);
+        wrap.classList.toggle("hidden", !hasStock);
+        if (hasStock) animateEl(wrap, "fadeInDown", "animate__faster");
       });
 
       document.getElementById("formExpense").addEventListener("submit", (e) => {
@@ -2266,8 +2497,9 @@
           adjustStockQty(stockId, stockAdded);
         }
 
+        const newExpId = uid("gas");
         state.expenses.push({
-          id: uid("gas"),
+          id: newExpId,
           date: document.getElementById("expDate").value,
           category: document.getElementById("expCategory").value,
           description: document.getElementById("expDesc").value.trim(),
@@ -2275,6 +2507,7 @@
           stockId,
           stockAdded
         });
+        queueAnim("item-added", newExpId);
         saveState();
       });
     }
@@ -2282,6 +2515,7 @@
     window.deleteExpense = function(expId) {
       if (confirmDeleteId !== expId) {
         confirmDeleteId = expId;
+        queueAnim("confirm-delete");
         refreshAll();
         return;
       }
@@ -2294,6 +2528,7 @@
         state.expenses.splice(idx, 1);
       }
       confirmDeleteId = null;
+      queueAnim("item-deleted");
       saveState();
     };
 
@@ -2390,7 +2625,7 @@
                       const isConfirming = confirmDeleteId === c.id;
 
                       return `
-                        <tr data-search="${escapeHtml((c.name + ' ' + (c.phone || '')).toLowerCase())}">
+                        <tr data-item-id="${c.id}" data-search="${escapeHtml((c.name + ' ' + (c.phone || '')).toLowerCase())}">
                           <td>
                             <b>${escapeHtml(c.name)}</b>
                             ${c.totalPending > 0 ? `<span class="badge badge-red" style="margin-left:6px;">Debe ${fmtMoney(c.totalPending)}</span>` : ""}
@@ -2431,6 +2666,7 @@
         const name = document.getElementById("cliName").value.trim();
         const phone = document.getElementById("cliPhone").value.trim();
         if (editingClientId) {
+          const editedId = editingClientId;
           const c = state.clients.find(x => x.id === editingClientId);
           if (c) {
             const oldName = c.name;
@@ -2445,8 +2681,11 @@
             });
           }
           editingClientId = null;
+          queueAnim("item-updated", editedId);
         } else {
           upsertClientFromOperation(name, phone);
+          const created = state.clients.find(c => c.name.toLowerCase() === name.toLowerCase());
+          if (created) queueAnim("item-added", created.id);
         }
         saveState();
       });
@@ -2464,20 +2703,24 @@
 
     window.startEditClient = function(id) {
       editingClientId = id;
+      queueAnim("edit-start");
       refreshAll();
     };
     window.cancelEditClient = function() {
       editingClientId = null;
+      queueAnim("edit-start");
       refreshAll();
     };
     window.deleteClient = function(id) {
       if (confirmDeleteId !== id) {
         confirmDeleteId = id;
+        queueAnim("confirm-delete");
         refreshAll();
         return;
       }
       state.clients = state.clients.filter(c => c.id !== id);
       confirmDeleteId = null;
+      queueAnim("item-deleted");
       saveState();
     };
 
@@ -2546,7 +2789,7 @@
                   const stItem = state.stock.find(s => s.id === p.stockId);
                   const isConfirming = confirmDeleteId === p.id;
                   return `
-                    <tr>
+                    <tr data-item-id="${p.id}">
                       <td><b>${escapeHtml(p.name)}</b></td>
                       <td class="num">${fmtMoney(p.price)}</td>
                       <td class="num" style="color:var(--text-muted);">${fmtMoney(p.cost)}</td>
@@ -2577,22 +2820,27 @@
           stockPerUnit: Math.max(1, Number(document.getElementById("prdStockMult").value) || 1)
         };
         if (editingProductId) {
+          const editedId = editingProductId;
           const p = state.products.find(x => x.id === editingProductId);
           if (p) Object.assign(p, data);
           editingProductId = null;
+          queueAnim("item-updated", editedId);
         } else {
-          state.products.push({ id: uid("prd"), ...data });
+          const newPrdId = uid("prd");
+          state.products.push({ id: newPrdId, ...data });
+          queueAnim("item-added", newPrdId);
         }
         saveState();
       });
     }
 
-    window.startEditProduct = function(id) { editingProductId = id; refreshAll(); };
-    window.cancelEditProduct = function() { editingProductId = null; refreshAll(); };
+    window.startEditProduct = function(id) { editingProductId = id; queueAnim("edit-start"); refreshAll(); };
+    window.cancelEditProduct = function() { editingProductId = null; queueAnim("edit-start"); refreshAll(); };
     window.deleteProduct = function(id) {
-      if (confirmDeleteId !== id) { confirmDeleteId = id; refreshAll(); return; }
+      if (confirmDeleteId !== id) { confirmDeleteId = id; queueAnim("confirm-delete"); refreshAll(); return; }
       state.products = state.products.filter(p => p.id !== id);
       confirmDeleteId = null;
+      queueAnim("item-deleted");
       saveState();
     };
 
@@ -2647,7 +2895,7 @@
                   const isLow = Number(st.qty) <= Number(st.min);
                   const isConfirming = confirmDeleteId === st.id;
                   return `
-                    <tr class="${isLow ? 'row-low-stock' : ''}">
+                    <tr data-item-id="${st.id}" class="${isLow ? 'row-low-stock' : ''}">
                       <td>
                         <b>${escapeHtml(st.name)}</b>
                         ${isLow ? `<span class="badge badge-red" style="margin-left:6px;">Stock bajo</span>` : ""}
@@ -2685,31 +2933,39 @@
 
       document.getElementById("formStock").addEventListener("submit", (e) => {
         e.preventDefault();
+        const newStkId = uid("stk");
         state.stock.push({
-          id: uid("stk"),
+          id: newStkId,
           name: document.getElementById("stkName").value.trim(),
           qty: Number(document.getElementById("stkQty").value) || 0,
           min: Number(document.getElementById("stkMin").value) || 0,
           unitCost: Number(document.getElementById("stkCost").value) || 0
         });
+        queueAnim("item-added", newStkId);
         saveState();
       });
     }
 
     window.quickStock = function(id, delta) {
       adjustStockQty(id, delta);
+      const item = state.stock.find(s => s.id === id);
+      const isLow = item && Number(item.qty) <= Number(item.min);
+      queueAnim("item-updated", id, isLow ? "warn" : "update");
       saveState();
     };
     window.updateStockField = function(id, field, val) {
       const item = state.stock.find(s => s.id === id);
       if (!item) return;
       item[field] = Number(val) || 0;
+      const isLow = Number(item.qty) <= Number(item.min);
+      queueAnim("item-updated", id, isLow ? "warn" : "update");
       saveState();
     };
     window.deleteStockItem = function(id) {
-      if (confirmDeleteId !== id) { confirmDeleteId = id; refreshAll(); return; }
+      if (confirmDeleteId !== id) { confirmDeleteId = id; queueAnim("confirm-delete"); refreshAll(); return; }
       state.stock = state.stock.filter(s => s.id !== id);
       confirmDeleteId = null;
+      queueAnim("item-deleted");
       saveState();
     };
 
@@ -2751,17 +3007,21 @@
     };
 
     window.importBackupFromText = function() {
-      const txt = document.getElementById("importJsonArea").value.trim();
+      const area = document.getElementById("importJsonArea");
+      const txt = area.value.trim();
       if (!txt) {
+        animateEl(area, "headShake", "animate__faster");
         showToast("Pegá primero el texto JSON de tu respaldo");
         return;
       }
       try {
         const parsed = JSON.parse(txt);
         state = normalizeImportedState(parsed);
+        queueAnim("data-sync");
         saveState();
         showToast("Copia de seguridad restaurada ✓");
       } catch {
+        animateEl(area, "shakeX", "animate__faster");
         showToast("El formato JSON pegado no es válido");
       }
     };
@@ -2804,6 +3064,7 @@
           amount: 335000
         }
       );
+      queueAnim("data-sync");
       saveState();
       showToast("Octubre 2026 cargado ($669.310 pasan a Noviembre) ✓");
     };
