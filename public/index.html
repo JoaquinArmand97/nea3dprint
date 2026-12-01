@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>NEA3DPRINT · Control del negocio</title>
+  <link rel="icon" type="image/jpeg" href="img/logo-nea3dprint.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
@@ -78,6 +79,9 @@
     }
     .login-box .logo-plate {
       margin: 0 auto 18px auto;
+      width: 180px;
+      height: 108px;
+      padding: 8px 12px;
     }
 
     /* CONTAINER */
@@ -100,14 +104,24 @@
     .logo-plate {
       background: #ffffff;
       border-radius: 10px;
-      padding: 6px 14px;
+      padding: 6px 10px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       box-shadow: 0 4px 14px rgba(0,0,0,0.35);
-      width: 132px;
-      height: 68px;
+      width: 140px;
+      height: 76px;
       flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .logo-plate img {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: block;
     }
 
     .header-subtitle {
@@ -665,7 +679,9 @@
   <!-- PANTALLA DE CLAVE -->
   <div id="loginScreen" class="login-screen">
     <div class="login-box">
-      <div class="logo-plate" id="loginLogo"></div>
+      <div class="logo-plate" id="loginLogo">
+        <img src="img/logo-nea3dprint.jpg" alt="NEA3DPRINT · Ideas que cobran forma" />
+      </div>
       <h2 style="margin-bottom: 6px;">Acceso NEA3DPRINT</h2>
       <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 20px;">
         Ingresá tu clave para sincronizar tus datos con Cloudflare.
@@ -698,7 +714,9 @@
   <!-- APLICACIÓN PRINCIPAL -->
   <div id="appRoot" class="app-container hidden">
     <header class="top-header">
-      <div class="logo-plate" id="headerLogo"></div>
+      <div class="logo-plate" id="headerLogo">
+        <img src="img/logo-nea3dprint.jpg" alt="NEA3DPRINT · Ideas que cobran forma" />
+      </div>
       <div class="header-subtitle">Ventas, gastos, dinero disponible y stock</div>
       <div class="header-controls">
         <div class="sync-pill" id="syncStatusPill" title="Estado de sincronización">
@@ -740,32 +758,6 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    // =========================================================================
-    // LOGO OFICIAL NEA3DPRINT (SVG VECTORIAL FIEL AL ORIGINAL)
-    // =========================================================================
-    const LOGO_SVG = `
-      <svg viewBox="0 0 260 130" width="116" height="58" xmlns="http://www.w3.org/2000/svg">
-        <!-- Filamento superior + Extrusor -->
-        <path d="M128 2 C128 12, 114 14, 114 23" stroke="#0d74e7" stroke-width="5.5" fill="none" stroke-linecap="round"/>
-        <rect x="98" y="23" width="32" height="23" rx="4" fill="#0d1b2a"/>
-        <line x1="104" y1="30" x2="124" y2="30" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
-        <line x1="104" y1="35" x2="124" y2="35" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
-        <line x1="104" y1="40" x2="124" y2="40" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
-        <polygon points="105,46 123,46 118,54 110,54" fill="#0d1b2a"/>
-        <!-- Línea de filamento extruido que envuelve 3D -->
-        <path d="M114 54 C114 60, 122 60, 130 60 L234 60 C248 60, 253 72, 250 86 C248 93, 244 96, 240 98" stroke="#0d74e7" stroke-width="5" fill="none" stroke-linecap="round"/>
-        <!-- NEA3D -->
-        <text x="8" y="92" font-family="'Space Grotesk', Arial, sans-serif" font-weight="800" font-size="44" fill="#0d1b2a" letter-spacing="-1">NEA</text>
-        <text x="148" y="92" font-family="'Space Grotesk', Arial, sans-serif" font-weight="800" font-size="44" fill="#0d74e7" letter-spacing="0">3D</text>
-        <!-- PRINT -->
-        <text x="130" y="114" text-anchor="middle" font-family="'Space Grotesk', Arial, sans-serif" font-weight="800" font-size="22" fill="#0d1b2a" letter-spacing="14">PRINT</text>
-        <!-- ESlogan -->
-        <text x="130" y="127" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="7.5" fill="#1e293b" letter-spacing="3.2">IDEAS QUE COBRAN FORMA</text>
-      </svg>
-    `;
-    document.getElementById("loginLogo").innerHTML = LOGO_SVG;
-    document.getElementById("headerLogo").innerHTML = LOGO_SVG;
-
     // =========================================================================
     // DATOS POR DEFECTO (PRODUCTOS + STOCK SEPARADO POR TAMAÑO)
     // =========================================================================
