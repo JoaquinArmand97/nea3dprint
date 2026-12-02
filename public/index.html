@@ -650,6 +650,42 @@
       padding: 15px;
       margin-bottom: 12px;
     }
+    .order-card.editing-active {
+      border-color: var(--brand-light);
+      box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.45), 0 8px 22px rgba(59, 130, 246, 0.16);
+    }
+    .order-quick-edit {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(95px, 1fr));
+      gap: 8px;
+      background: rgba(18, 28, 46, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+      margin: 8px 0 10px;
+    }
+    @media (max-width: 720px) {
+      .order-quick-edit {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+    .order-quick-edit .qe-field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .order-quick-edit .qe-field label {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .order-quick-edit .qe-field input {
+      padding: 5px 7px;
+      font-size: 0.82rem;
+      border-radius: 6px;
+    }
     .order-header {
       display: flex;
       justify-content: space-between;
@@ -1001,6 +1037,7 @@
     let confirmDeleteId = null;
     let editingClientId = null;
     let editingProductId = null;
+    let editingOrderId = null;
 
     let authToken = localStorage.getItem("nea3d_token") || sessionStorage.getItem("nea3d_token") || "";
     let isCloudMode = true;
@@ -2280,64 +2317,88 @@
           return (a.dueDate || "9999").localeCompare(b.dueDate || "9999");
         });
 
+      const editing = editingOrderId ? state.orders.find(o => o.id === editingOrderId) : null;
+      if (editingOrderId && !editing) editingOrderId = null;
+
       container.innerHTML = `
-        <section class="panel">
-          <div class="panel-title">Nuevo pedido</div>
+        <section class="panel" ${editing ? 'style="border-color: var(--brand-light);"' : ''}>
+          <div class="panel-title">
+            <span>${editing ? `Editar pedido ${editing.orderCode ? `(${escapeHtml(editing.orderCode)})` : ""}` : "Nuevo pedido"}</span>
+            ${editing ? `<span class="badge badge-blue">Editando todos los campos</span>` : ""}
+          </div>
           <form id="formOrder">
             <div class="form-grid">
               <div class="field">
                 <label>Cliente</label>
-                <input type="text" id="ordClient" list="dlClients" placeholder="Nombre del cliente" required autocomplete="off" />
+                <input type="text" id="ordClient" list="dlClients" value="${editing ? escapeHtml(editing.clientName) : ''}" placeholder="Nombre del cliente" required autocomplete="off" />
               </div>
               <div class="field">
                 <label>Teléfono WhatsApp</label>
-                <input type="tel" id="ordPhone" placeholder="Ej: 3794..." autocomplete="off" />
+                <input type="tel" id="ordPhone" value="${editing ? escapeHtml(editing.clientPhone || '') : ''}" placeholder="Ej: 3794..." autocomplete="off" />
               </div>
               <div class="field">
                 <label>Producto / Trabajo</label>
-                <input type="text" id="ordProduct" list="dlProducts" placeholder="Ej: Chop Boca Paredes" required autocomplete="off" />
+                <input type="text" id="ordProduct" list="dlProducts" value="${editing ? escapeHtml(editing.product) : ''}" placeholder="Ej: Chop Boca Paredes" required autocomplete="off" />
               </div>
               <div class="field">
                 <label>Cantidad</label>
-                <input type="number" id="ordQty" min="1" value="1" required />
+                <input type="number" id="ordQty" min="1" value="${editing ? (Number(editing.qty) || 1) : 1}" required />
               </div>
               <div class="field">
                 <label>Precio unitario ($)</label>
-                <input type="number" id="ordPrice" min="0" placeholder="0" required />
+                <input type="number" id="ordPrice" min="0" value="${editing ? (Number(editing.unitPrice) || 0) : ''}" placeholder="0" required />
               </div>
               <div class="field">
                 <label>Costo unitario ($)</label>
-                <input type="number" id="ordCost" min="0" value="0" />
+                <input type="number" id="ordCost" min="0" value="${editing ? (Number(editing.unitCost) || 0) : 0}" />
               </div>
               <div class="field">
                 <label>Seña entregada ($)</label>
-                <input type="number" id="ordDeposit" min="0" value="0" />
+                <input type="number" id="ordDeposit" min="0" value="${editing ? (Number(editing.deposit) || 0) : 0}" />
               </div>
               <div class="field">
                 <label>Pago al entregar</label>
                 <select id="ordPayment">
-                  <option value="pendiente">Pendiente (se cobra al entregar)</option>
-                  <option value="efectivo">Ya pagado / Efectivo</option>
-                  <option value="transferencia">Ya pagado / Transferencia</option>
+                  <option value="pendiente" ${!editing || editing.paymentPreference === 'pendiente' ? 'selected' : ''}>Pendiente (se cobra al entregar)</option>
+                  <option value="efectivo" ${editing && editing.paymentPreference === 'efectivo' ? 'selected' : ''}>Ya pagado / Efectivo</option>
+                  <option value="transferencia" ${editing && editing.paymentPreference === 'transferencia' ? 'selected' : ''}>Ya pagado / Transferencia</option>
                 </select>
               </div>
               <div class="field">
                 <label>Fecha de entrega</label>
-                <input type="date" id="ordDue" value="${todayISO()}" />
+                <input type="date" id="ordDue" value="${editing ? escapeHtml(editing.dueDate || '') : todayISO()}" />
               </div>
               <div class="field">
                 <label>Insumo vinculado</label>
                 <select id="ordStockId">
                   <option value="">— Ninguno —</option>
-                  ${state.stock.map(st => `<option value="${st.id}">${escapeHtml(st.name)}</option>`).join("")}
+                  ${state.stock.map(st => `<option value="${st.id}" ${editing && editing.stockId === st.id ? 'selected' : ''}>${escapeHtml(st.name)}</option>`).join("")}
                 </select>
               </div>
               <div class="field">
-                <label>Notas (colores, diseño)</label>
-                <input type="text" id="ordNotes" placeholder="Detalles..." />
+                <label>Unid. insumo por c/u</label>
+                <input type="number" id="ordStockMult" min="1" value="${editing ? (Number(editing.stockPerUnit) || 1) : 1}" />
               </div>
+              ${editing ? `
+                <div class="field">
+                  <label>Estado del pedido</label>
+                  <select id="ordStatus">
+                    <option value="pendiente" ${editing.status === 'pendiente' ? 'selected' : ''}>Pendiente</option>
+                    <option value="proceso" ${editing.status === 'proceso' ? 'selected' : ''}>En proceso</option>
+                    <option value="terminado" ${editing.status === 'terminado' ? 'selected' : ''}>Terminado</option>
+                    <option value="entregado" ${editing.status === 'entregado' ? 'selected' : ''}>Entregado</option>
+                  </select>
+                </div>
+              ` : ""}
               <div class="field">
-                <button type="submit" class="btn btn-primary" style="width:100%; height:39px;">+ Agendar pedido</button>
+                <label>Notas (colores, diseño)</label>
+                <input type="text" id="ordNotes" value="${editing ? escapeHtml(editing.notes || '') : ''}" placeholder="Detalles..." />
+              </div>
+              <div class="field" style="display:flex; flex-direction:row; gap:8px;">
+                <button type="submit" class="btn btn-primary" style="flex:1; height:39px;">
+                  ${editing ? "Guardar cambios" : "+ Agendar pedido"}
+                </button>
+                ${editing ? `<button type="button" class="btn btn-secondary" onclick="cancelEditOrder()">Cancelar</button>` : ""}
               </div>
             </div>
           </form>
@@ -2366,11 +2427,13 @@
           const pEl = document.getElementById("ordPrice");
           const cEl = document.getElementById("ordCost");
           const sEl = document.getElementById("ordStockId");
+          const mEl = document.getElementById("ordStockMult");
           pEl.value = prd.price;
           cEl.value = prd.cost;
           sEl.value = prd.stockId || "";
+          if (mEl) mEl.value = prd.stockPerUnit || 1;
           document.getElementById("ordProduct").dataset.mult = prd.stockPerUnit || 1;
-          [pEl, cEl, sEl].forEach(el => animateEl(el, "pulse", "animate__faster"));
+          [pEl, cEl, sEl, mEl].forEach(el => animateEl(el, "pulse", "animate__faster"));
         }
       });
 
@@ -2391,6 +2454,60 @@
 
         const prodName = document.getElementById("ordProduct").value.trim();
         const matchedPrd = state.products.find(p => p.name.toLowerCase() === prodName.toLowerCase());
+        const stockMultInput = Number(document.getElementById("ordStockMult").value);
+        const stockPerUnit = Math.max(1, stockMultInput || (matchedPrd ? (matchedPrd.stockPerUnit || 1) : 1));
+
+        const updatedFields = {
+          clientName,
+          clientPhone,
+          product: prodName,
+          qty: Math.max(1, Number(document.getElementById("ordQty").value) || 1),
+          unitPrice: Math.max(0, Number(document.getElementById("ordPrice").value) || 0),
+          unitCost: Math.max(0, Number(document.getElementById("ordCost").value) || 0),
+          deposit: Math.max(0, Number(document.getElementById("ordDeposit").value) || 0),
+          paymentPreference: document.getElementById("ordPayment").value,
+          dueDate: document.getElementById("ordDue").value,
+          stockId: document.getElementById("ordStockId").value,
+          stockPerUnit,
+          notes: document.getElementById("ordNotes").value.trim()
+        };
+
+        if (editingOrderId) {
+          const editedId = editingOrderId;
+          const o = state.orders.find(x => x.id === editedId);
+          if (o) {
+            const prevStatus = o.status;
+            const statusSelect = document.getElementById("ordStatus");
+            const nextStatus = statusSelect ? statusSelect.value : prevStatus;
+
+            Object.assign(o, updatedFields);
+            ensureOrderTrackInfo(o);
+
+            if (nextStatus !== prevStatus) {
+              o.status = nextStatus;
+              if (nextStatus === "entregado" && !o.generatedSaleId) {
+                createSaleFromOrder(o.id, true);
+              } else if (prevStatus === "entregado" && nextStatus !== "entregado" && o.generatedSaleId) {
+                const sIdx = state.sales.findIndex(s => s.id === o.generatedSaleId);
+                if (sIdx !== -1) {
+                  const sale = state.sales[sIdx];
+                  if (sale.stockId && sale.stockDeducted) {
+                    adjustStockQty(sale.stockId, Number(sale.stockDeducted));
+                  }
+                  state.sales.splice(sIdx, 1);
+                }
+                o.generatedSaleId = null;
+              }
+            } else if (o.generatedSaleId) {
+              syncOrderToGeneratedSale(o);
+            }
+          }
+          editingOrderId = null;
+          queueAnim("item-updated", editedId);
+          saveState();
+          return;
+        }
+
         const newOrderId = uid("ped");
         const trackToken = generateTrackToken();
         const orderCode = "PED-" + trackToken.slice(0, 5).toUpperCase();
@@ -2400,18 +2517,7 @@
           orderCode,
           trackToken,
           createdAt: todayISO(),
-          clientName,
-          clientPhone,
-          product: prodName,
-          qty: Math.max(1, Number(document.getElementById("ordQty").value) || 1),
-          unitPrice: Number(document.getElementById("ordPrice").value) || 0,
-          unitCost: Number(document.getElementById("ordCost").value) || 0,
-          deposit: Math.max(0, Number(document.getElementById("ordDeposit").value) || 0),
-          paymentPreference: document.getElementById("ordPayment").value,
-          dueDate: document.getElementById("ordDue").value,
-          stockId: document.getElementById("ordStockId").value,
-          stockPerUnit: matchedPrd ? (matchedPrd.stockPerUnit || 1) : 1,
-          notes: document.getElementById("ordNotes").value.trim(),
+          ...updatedFields,
           status: "pendiente",
           generatedSaleId: null
         });
@@ -2437,9 +2543,10 @@
       }
       const waLink = buildWaLink(phone, waText);
       const isConfirming = confirmDeleteId === o.id;
+      const isEditingThis = editingOrderId === o.id;
 
       return `
-        <div class="order-card" data-item-id="${o.id}">
+        <div class="order-card ${isEditingThis ? 'editing-active' : ''}" data-item-id="${o.id}">
           <div class="order-header">
             <div>
               <div style="font-size: 1rem; font-weight: 700; display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
@@ -2454,6 +2561,9 @@
               </div>
             </div>
             <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="startEditOrder('${o.id}')" title="Editar todos los campos del pedido">
+                ✏️ Editar
+              </button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="copyOrderTrackLink('${o.id}')" title="Copiar link público de seguimiento sin clave">
                 🔗 Link seguimiento
               </button>
@@ -2465,6 +2575,34 @@
               <button class="btn btn-danger ${isConfirming ? 'confirming' : ''}" onclick="deleteOrder('${o.id}')">
                 ${isConfirming ? "Confirmar" : "Borrar"}
               </button>
+            </div>
+          </div>
+
+          <div class="order-quick-edit" title="Edición rápida de cantidad, montos y entrega">
+            <div class="qe-field">
+              <label>Cant.</label>
+              <input type="number" min="1" value="${Number(o.qty) || 1}"
+                onchange="quickUpdateOrder('${o.id}', 'qty', this.value)" />
+            </div>
+            <div class="qe-field">
+              <label>Precio u. ($)</label>
+              <input type="number" min="0" value="${Number(o.unitPrice) || 0}"
+                onchange="quickUpdateOrder('${o.id}', 'unitPrice', this.value)" />
+            </div>
+            <div class="qe-field">
+              <label>Costo u. ($)</label>
+              <input type="number" min="0" value="${Number(o.unitCost) || 0}"
+                onchange="quickUpdateOrder('${o.id}', 'unitCost', this.value)" />
+            </div>
+            <div class="qe-field">
+              <label>Seña ($)</label>
+              <input type="number" min="0" value="${Number(o.deposit) || 0}"
+                onchange="quickUpdateOrder('${o.id}', 'deposit', this.value)" />
+            </div>
+            <div class="qe-field">
+              <label>Entrega</label>
+              <input type="date" value="${escapeHtml(o.dueDate || '')}"
+                onchange="quickUpdateOrder('${o.id}', 'dueDate', this.value)" />
             </div>
           </div>
 
@@ -2497,6 +2635,80 @@
         </div>
       `;
     }
+
+    function syncOrderToGeneratedSale(o) {
+      if (!o || !o.generatedSaleId) return;
+      const sale = state.sales.find(s => s.id === o.generatedSaleId);
+      if (!sale) return;
+
+      // Devolver stock anterior antes de aplicar la nueva cantidad/insumo
+      if (sale.stockId && sale.stockDeducted) {
+        adjustStockQty(sale.stockId, Number(sale.stockDeducted));
+      }
+
+      const qty = Math.max(1, Number(o.qty) || 1);
+      const unitPrice = Math.max(0, Number(o.unitPrice) || 0);
+      const unitCost = Math.max(0, Number(o.unitCost) || 0);
+      const total = qty * unitPrice;
+      const deposit = Math.min(total, Math.max(0, Number(o.deposit) || 0));
+      const stockDeducted = o.stockId ? qty * (Number(o.stockPerUnit) || 1) : 0;
+
+      let paymentMethod = o.paymentPreference || sale.paymentMethod || "pendiente";
+      let depositPaid = 0;
+      if (paymentMethod === "pendiente") {
+        if (deposit >= total && total > 0) {
+          paymentMethod = "transferencia";
+        } else {
+          depositPaid = deposit;
+        }
+      }
+
+      sale.product = o.product;
+      sale.qty = qty;
+      sale.unitPrice = unitPrice;
+      sale.unitCost = unitCost;
+      sale.clientName = o.clientName;
+      sale.clientPhone = o.clientPhone;
+      sale.paymentMethod = paymentMethod;
+      sale.depositPaid = depositPaid;
+      sale.stockId = o.stockId || "";
+      sale.stockDeducted = stockDeducted;
+
+      if (o.stockId && stockDeducted > 0) {
+        adjustStockQty(o.stockId, -stockDeducted);
+      }
+    }
+
+    window.startEditOrder = function(id) {
+      editingOrderId = id;
+      queueAnim("edit-start");
+      refreshAll();
+    };
+
+    window.cancelEditOrder = function() {
+      editingOrderId = null;
+      queueAnim("edit-start");
+      refreshAll();
+    };
+
+    window.quickUpdateOrder = function(orderId, field, value) {
+      const o = state.orders.find(x => x.id === orderId);
+      if (!o) return;
+      if (field === "qty") {
+        o.qty = Math.max(1, Number(value) || 1);
+      } else if (field === "unitPrice" || field === "unitCost" || field === "deposit") {
+        o[field] = Math.max(0, Number(value) || 0);
+      } else if (field === "dueDate") {
+        o.dueDate = value || "";
+      } else {
+        return;
+      }
+      if (o.generatedSaleId) {
+        syncOrderToGeneratedSale(o);
+      }
+      queueAnim("item-updated", orderId);
+      saveState();
+    };
 
     window.setOrderFilter = function(f) {
       orderFilter = f;
@@ -2586,6 +2798,7 @@
         refreshAll();
         return;
       }
+      if (editingOrderId === orderId) editingOrderId = null;
       state.orders = state.orders.filter(o => o.id !== orderId);
       confirmDeleteId = null;
       queueAnim("item-deleted");
