@@ -880,3 +880,60 @@ details summary {
 }
 
 .hidden { display: none !important; }
+
+/* Pedidos multi-producto */
+.order-items-box {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.45);
+  border: 1px solid var(--border);
+}
+.order-items-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+.order-item-row {
+  display: grid;
+  grid-template-columns: 2fr 0.7fr 1fr 1fr 1.3fr 0.7fr auto;
+  gap: 8px;
+  align-items: end;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--bg-input);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  margin-bottom: 8px;
+}
+@media (max-width: 900px) {
+  .order-item-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.order-items-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.order-items-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.order-item-pill {
+  font-size: 0.78rem;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.12);
+  border: 1px solid rgba(96, 165, 250, 0.25);
+  color: var(--text-main);
+}

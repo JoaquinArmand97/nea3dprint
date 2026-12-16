@@ -123,7 +123,9 @@ window.loadPublicOrderTrack = async function(token, isManualRefresh = false) {
             ${escapeHtml(ord.clientName)}
           </div>
           <div style="font-size: 0.96rem; color: var(--brand-light); font-weight: 600; margin-top: 2px;">
-            ${ord.qty}x ${escapeHtml(ord.product)}
+            ${Array.isArray(ord.items) && ord.items.length > 1
+              ? ord.items.map(it => `${it.qty}x ${escapeHtml(it.product)}`).join(" + ")
+              : `${ord.qty}x ${escapeHtml(ord.product)}`}
           </div>
         </div>
 

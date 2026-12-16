@@ -6,9 +6,16 @@ function renderVentas(container) {
     ? `${selectedPeriod}-01`
     : todayISO();
 
+  const originalIdx = new Map(state.sales.map((s, idx) => [s, idx]));
   const filtered = state.sales
     .filter(s => selectedPeriod === "todo" || (s.date || "").slice(0, 7) === selectedPeriod)
-    .sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+    .sort((a, b) => {
+      const byDate = (b.date || "").localeCompare(a.date || "");
+      if (byDate !== 0) return byDate;
+      const tsDiff = (Number(b.createdAtMs) || 0) - (Number(a.createdAtMs) || 0);
+      if (tsDiff !== 0) return tsDiff;
+      return (originalIdx.get(b) || 0) - (originalIdx.get(a) || 0);
+    });
 
   container.innerHTML = `
     <section class="panel">
@@ -133,6 +140,7 @@ function renderVentas(container) {
     const newSale = {
       id: uid("vta"),
       date: document.getElementById("saleDate").value,
+      createdAtMs: Date.now(),
       product: document.getElementById("saleProduct").value.trim(),
       qty,
       unitPrice: Number(document.getElementById("salePrice").value) || 0,
@@ -190,8 +198,9 @@ function renderSalesTableHTML(salesList) {
               const margin = fin.totalSale - fin.totalCost;
               const isConfirming = confirmDeleteId === s.id;
               const phone = s.clientPhone || findClientPhone(s.clientName);
+              const saleDesc = s.isMultiItemOrder ? s.product : `${s.qty}x ${s.product}`;
               const waPending = s.paymentMethod === "pendiente"
-                ? buildWaLink(phone, `¡Hola ${s.clientName || ""}! 🙌 Te escribo de NEA3DPRINT por el saldo pendiente de ${fmtMoney(fin.pending)} (${s.qty}x ${s.product}). Avisame cuando puedas, ¡gracias!`)
+                ? buildWaLink(phone, `¡Hola ${s.clientName || ""}! 🙌 Te escribo de NEA3DPRINT por el saldo pendiente de ${fmtMoney(fin.pending)} (${saleDesc}). Avisame cuando puedas, ¡gracias!`)
                 : null;
 
               let payBadge = "";
@@ -217,7 +226,7 @@ function renderSalesTableHTML(salesList) {
                     </button>
                   </td>
                   <td>${escapeHtml(s.date)}</td>
-                  <td><b>${s.qty}x</b> ${escapeHtml(s.product)}</td>
+                  <td>${s.isMultiItemOrder ? escapeHtml(s.product) : `<b>${s.qty}x</b> ${escapeHtml(s.product)}`}</td>
                   <td>${escapeHtml(s.clientName || "—")}</td>
                   <td class="num"><b>${fmtMoney(fin.totalSale)}</b></td>
                   <td class="num" style="color:var(--text-muted);">${fmtMoney(fin.totalCost)}</td>
@@ -260,10 +269,8 @@ window.handleDeleteSale = function(saleId) {
   const idx = state.sales.findIndex(s => s.id === saleId);
   if (idx !== -1) {
     const sale = state.sales[idx];
-    // Devolver stock si había descontado
-    if (sale.stockId && sale.stockDeducted) {
-      adjustStockQty(sale.stockId, Number(sale.stockDeducted));
-    }
+    // Devolver stock si había descontado (soporta 1 o múltiples insumos)
+    applySaleStockDeductions(sale, 1);
     // Si provenía de un pedido, limpiar referencia para que el pedido siga entregado sin vínculo roto
     const linkedOrder = state.orders.find(o => o.generatedSaleId === sale.id);
     if (linkedOrder) linkedOrder.generatedSaleId = null;
