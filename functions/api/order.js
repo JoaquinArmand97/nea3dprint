@@ -44,9 +44,19 @@ export async function onRequestGet(context) {
       );
     }
 
-    const qty = Math.max(1, Number(found.qty) || 1);
-    const unitPrice = Math.max(0, Number(found.unitPrice) || 0);
-    const total = qty * unitPrice;
+    const safeItems = (Array.isArray(found.items) && found.items.length > 0)
+      ? found.items.map(it => ({
+          product: String(it.product || "").trim(),
+          qty: Math.max(1, Number(it.qty) || 1),
+          unitPrice: Math.max(0, Number(it.unitPrice) || 0)
+        }))
+      : [{
+          product: String(found.product || "").trim(),
+          qty: Math.max(1, Number(found.qty) || 1),
+          unitPrice: Math.max(0, Number(found.unitPrice) || 0)
+        }];
+
+    const total = safeItems.reduce((acc, it) => acc + it.qty * it.unitPrice, 0);
     const deposit = Math.max(0, Number(found.deposit) || 0);
     const alreadyPaid = found.paymentPreference === "efectivo" || found.paymentPreference === "transferencia";
     const pendingBalance = alreadyPaid ? 0 : Math.max(0, total - deposit);
@@ -56,8 +66,11 @@ export async function onRequestGet(context) {
       orderCode: found.orderCode || ("PED-" + token.slice(0, 5).toUpperCase()),
       createdAt: found.createdAt || "",
       clientName: found.clientName || "Cliente",
-      product: found.product || "",
-      qty,
+      product: safeItems.length > 1
+        ? safeItems.map(it => `${it.qty}x ${it.product}`).join(" + ")
+        : safeItems[0].product,
+      qty: safeItems.length > 1 ? 1 : safeItems[0].qty,
+      items: safeItems,
       total,
       deposit,
       pendingBalance,

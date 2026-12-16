@@ -190,3 +190,82 @@ function findClientPhone(name) {
   return c ? (c.phone || "") : "";
 }
 
+// =========================================================================
+// HELPERS COMPATIBLES PARA PEDIDOS MULTI-PRODUCTO Y STOCK
+// =========================================================================
+function getOrderItems(o) {
+  if (!o) return [];
+  if (Array.isArray(o.items) && o.items.length > 0) {
+    return o.items.map(it => ({
+      product: String(it.product || "").trim(),
+      qty: Math.max(1, Number(it.qty) || 1),
+      unitPrice: Math.max(0, Number(it.unitPrice) || 0),
+      unitCost: Math.max(0, Number(it.unitCost) || 0),
+      stockId: it.stockId || "",
+      stockPerUnit: Math.max(1, Number(it.stockPerUnit) || 1)
+    }));
+  }
+  return [{
+    product: String(o.product || "").trim(),
+    qty: Math.max(1, Number(o.qty) || 1),
+    unitPrice: Math.max(0, Number(o.unitPrice) || 0),
+    unitCost: Math.max(0, Number(o.unitCost) || 0),
+    stockId: o.stockId || "",
+    stockPerUnit: Math.max(1, Number(o.stockPerUnit) || 1)
+  }];
+}
+
+function formatOrderItemsSummary(items) {
+  return (items || [])
+    .filter(it => it && it.product)
+    .map(it => `${it.qty}x ${it.product}`)
+    .join(" + ");
+}
+
+function getOrderTotals(o) {
+  const items = getOrderItems(o);
+  let total = 0;
+  let cost = 0;
+  let totalUnits = 0;
+  for (const it of items) {
+    total += it.qty * it.unitPrice;
+    cost += it.qty * it.unitCost;
+    totalUnits += it.qty;
+  }
+  return {
+    items,
+    isMulti: items.length > 1,
+    total,
+    cost,
+    totalUnits,
+    summaryText: formatOrderItemsSummary(items) || String((o && o.product) || "")
+  };
+}
+
+function getOrderStockDeductions(o) {
+  const map = new Map();
+  for (const it of getOrderItems(o)) {
+    if (!it.stockId) continue;
+    const amount = it.qty * it.stockPerUnit;
+    if (amount > 0) {
+      map.set(it.stockId, (map.get(it.stockId) || 0) + amount);
+    }
+  }
+  return Array.from(map.entries()).map(([stockId, qty]) => ({ stockId, qty }));
+}
+
+function applySaleStockDeductions(sale, direction = -1) {
+  if (!sale) return;
+  if (Array.isArray(sale.stockDeductions) && sale.stockDeductions.length > 0) {
+    for (const d of sale.stockDeductions) {
+      if (d && d.stockId && d.qty) {
+        adjustStockQty(d.stockId, direction * Number(d.qty));
+      }
+    }
+    return;
+  }
+  if (sale.stockId && sale.stockDeducted) {
+    adjustStockQty(sale.stockId, direction * Number(sale.stockDeducted));
+  }
+}
+

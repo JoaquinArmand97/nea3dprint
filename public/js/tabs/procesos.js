@@ -48,7 +48,7 @@ function renderProcesos(container) {
       else if (o.status === "entregado") cEnt++;
 
       if (o.status !== "entregado" && o.paymentPreference === "pendiente") {
-        const total = (Number(o.qty) || 1) * (Number(o.unitPrice) || 0);
+        const total = getOrderTotals(o).total;
         const dep = Number(o.deposit) || 0;
         activeBalance += Math.max(0, total - dep);
       }
@@ -147,14 +147,14 @@ function renderProcesos(container) {
               const summaryLines = g.visibleOrders.map(o => {
                 const stLabel = (statusMeta[o.status] || statusMeta.pendiente).label;
                 const tUrl = o.trackToken ? ` (${buildPublicTrackUrl(o.trackToken)})` : "";
-                return `• ${o.qty}x ${o.product}: ${stLabel}${tUrl}`;
+                return `• ${getOrderTotals(o).summaryText}: ${stLabel}${tUrl}`;
               }).join("\n");
               const waMsg = `¡Hola ${g.name}! 🙌 Te compartimos el estado actual de tus productos en NEA3DPRINT:\n${summaryLines}\n¡Cualquier consulta avisanos!`;
               const waSummaryLink = buildWaLink(g.phone, waMsg);
 
               const searchBlob = (
                 g.name + " " + (g.phone || "") + " " +
-                g.visibleOrders.map(o => `${o.product} ${o.notes || ""}`).join(" ")
+                g.visibleOrders.map(o => `${getOrderTotals(o).summaryText} ${o.notes || ""}`).join(" ")
               ).toLowerCase();
               const hiddenBySearch = qLower && !searchBlob.includes(qLower);
 
@@ -190,7 +190,8 @@ function renderProcesos(container) {
                   <div class="client-process-items">
                     ${g.visibleOrders.map(o => {
                       const meta = statusMeta[o.status] || statusMeta.pendiente;
-                      const total = (Number(o.qty) || 1) * (Number(o.unitPrice) || 0);
+                      const totals = getOrderTotals(o);
+                      const total = totals.total;
                       const dep = Number(o.deposit) || 0;
                       const saldo = Math.max(0, total - dep);
                       const isOverdue = o.status !== "entregado" && o.dueDate && o.dueDate < today;
@@ -200,7 +201,7 @@ function renderProcesos(container) {
                         <div class="process-item-row ${isOverdue ? 'is-overdue' : ''} ${o.status === 'entregado' ? 'is-done' : ''}" data-item-id="${o.id}">
                           <div class="process-item-top">
                             <div style="font-weight:700; font-size:0.95rem;">
-                              <span style="color:var(--brand-light);">${o.qty}x</span> ${escapeHtml(o.product)}
+                              <span style="color:var(--brand-light);">${escapeHtml(totals.summaryText)}</span>
                             </div>
                             <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
                               ${isOverdue ? `<span class="badge badge-red">⚠ Vencido (${escapeHtml(o.dueDate)})</span>` : ""}
