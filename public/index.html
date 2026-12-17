@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" />
-  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="/css/styles.css?v=2026121701" />
 </head>
 <body>
 
@@ -61,6 +61,9 @@
           Probar en Modo Navegador Local
         </button>
       </div>
+      <button type="button" id="btnClearCacheLogin" class="btn btn-secondary btn-sm" style="margin-top: 14px; width: 100%; opacity: 0.85;" title="Si ves una versión vieja, tocá acá para limpiar caché y recargar">
+        🧹 Limpiar caché y recargar
+      </button>
     </div>
   </div>
 
@@ -81,6 +84,7 @@
           <label for="periodSelect">Período</label>
           <select id="periodSelect" style="min-width: 138px;"></select>
         </div>
+        <button type="button" id="btnClearCache" class="btn btn-secondary" style="height: 38px;" title="Eliminar caché y recargar la última versión">🧹 Caché</button>
         <button type="button" id="btnLogout" class="btn btn-secondary" style="height: 38px;" title="Cerrar sesión">Salir</button>
       </div>
     </header>
@@ -111,21 +115,22 @@
 
   <div id="toast" class="toast"></div>
 
-  <script src="/js/state.js"></script>
-  <script src="/js/utils.js"></script>
-  <script src="/js/api.js"></script>
-  <script src="/js/accounting.js"></script>
-  <script src="/js/app.js"></script>
-  <script src="/js/tabs/resumen.js"></script>
-  <script src="/js/tabs/ventas.js"></script>
-  <script src="/js/tabs/pedidos.js"></script>
-  <script src="/js/tabs/gastos.js"></script>
-  <script src="/js/tabs/clientes.js"></script>
-  <script src="/js/tabs/productos.js"></script>
-  <script src="/js/tabs/stock.js"></script>
-  <script src="/js/tabs/procesos.js"></script>
-  <script src="/js/backup.js"></script>
-  <script src="/js/tracking.js"></script>
+  <script src="/js/state.js?v=2026121701"></script>
+  <script src="/js/utils.js?v=2026121701"></script>
+  <script src="/js/api.js?v=2026121701"></script>
+  <script src="/js/accounting.js?v=2026121701"></script>
+  <script src="/js/app.js?v=2026121701"></script>
+  <script src="/js/tabs/resumen.js?v=2026121701"></script>
+  <script src="/js/tabs/ventas.js?v=2026121701"></script>
+  <script src="/js/tabs/pedidos.js?v=2026121701"></script>
+  <script src="/js/tabs/gastos.js?v=2026121701"></script>
+  <script src="/js/tabs/clientes.js?v=2026121701"></script>
+  <script src="/js/tabs/productos.js?v=2026121701"></script>
+  <script src="/js/tabs/stock.js?v=2026121701"></script>
+  <script src="/js/tabs/procesos.js?v=2026121701"></script>
+  <script src="/js/backup.js?v=2026121701"></script>
+  <script src="/js/tracking.js?v=2026121701"></script>
+  <script src="/js/cache-buster.js?v=2026121701"></script>
 </body>
 </html>
 
